@@ -1,6 +1,6 @@
 {
   "name": "tastendeck",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Eigene Steuer-App für Elgato Stream Decks mit GoXLR-, Spotify-, OBS- und Homeserver-Anbindung",
   "main": "main/main.js",
   "private": true,
