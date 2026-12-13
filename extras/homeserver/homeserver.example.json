@@ -1,0 +1,7 @@
+{
+  "host": "homeserver",
+  "games": {
+    "minecraft": { "id": 1, "uuid": "00000000-0000-0000-0000-000000000000", "name": "Minecraft" }
+  },
+  "ignore": []
+}

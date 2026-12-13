@@ -1,0 +1,61 @@
+{
+  "name": "tastendeck",
+  "version": "0.1.0",
+  "description": "Eigene Steuer-App für das Elgato Stream Deck XL (v1) mit GoXLR-, Spotify-, OBS- und Homeserver-Anbindung",
+  "main": "main/main.js",
+  "private": true,
+  "scripts": {
+    "dev": "vite build && electron .",
+    "build:ui": "vite build",
+    "start": "electron .",
+    "dist": "vite build && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@napi-rs/canvas": "^1.2.1",
+    "koffi": "^3.5.0",
+    "node-hid": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "vite": "^8.4.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "allowScripts": {
+    "electron@45.7.0": true
+  },
+  "author": "Patrick Faust (mit Claude)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xPatrick096/tastendeck.git"
+  },
+  "homepage": "https://github.com/xPatrick096/tastendeck",
+  "build": {
+    "appId": "io.github.xpatrick096.tastendeck",
+    "productName": "TastenDeck",
+    "files": [
+      "main/**",
+      "dist/renderer/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "npmRebuild": false,
+    "asarUnpack": [
+      "main/nowplaying.ps1"
+    ]
+  }
+}
