@@ -22,8 +22,10 @@ const sel = (key, label, options) => ({ key, label, type: 'select', options: opt
 
 const catalog = [
   // --- System ---
-  { id: 'hotkey', group: 'System', name: 'Tastenkürzel', icon: 'fa:keyboard', color: '#334155', fields: [{ key: 'keys', label: 'Tasten', placeholder: 'Win+Shift+S' }],
-    run: (k) => input.hotkey(need(k.settings.keys, 'Tasten')) },
+  { id: 'hotkey', group: 'System', name: 'Tastenkürzel', icon: 'fa:keyboard', color: '#334155',
+    fields: [{ key: 'keys', label: 'Tasten', placeholder: 'Win+Shift+S · Ö · Num5 · F10' }, sel('mode', 'Modus', [['tap', 'Antippen'], ['hold', 'Gedrückt halten (z. B. Hupe)']])],
+    run: (k) => (k.settings?.mode === 'hold' ? input.down(need(k.settings.keys, 'Tasten')) : input.hotkey(need(k.settings?.keys, 'Tasten'))),
+    release: (k) => { if (k.settings?.mode === 'hold') input.up(k.settings.keys); } },
   { id: 'text', group: 'System', name: 'Text tippen', icon: 'fa:i-cursor', color: '#334155', fields: [{ key: 'text', label: 'Text', type: 'textarea' }],
     run: (k) => input.type(need(k.settings.text, 'Text')) },
   { id: 'media', group: 'System', name: 'Medientaste', icon: 'fa:play', color: '#3b0764', fields: [sel('cmd', 'Funktion', MEDIA.map(m => [m[0], m[1]]))],
