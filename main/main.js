@@ -80,10 +80,10 @@ async function renderAll() {
     do {
       renderAgain = false;
       const out = await Promise.all(Array.from({ length: KEYS }, async (_, i) => drawKey(await viewFor(i))));
-      out.forEach(({ png, jpg }, i) => {
+      out.forEach(({ png, buf }, i) => {
         previews[i] = png;
-        const h = crypto.createHash('sha1').update(jpg).digest('hex');
-        if (sentHash.get(i) !== h) { sentHash.set(i, h); worker?.postMessage({ type: 'image', key: i, jpg }); }
+        const h = crypto.createHash('sha1').update(buf).digest('hex');
+        if (sentHash.get(i) !== h) { sentHash.set(i, h); worker?.postMessage({ type: 'image', key: i, png: buf }); }
       });
       win?.webContents.send('previews', { page, images: previews });
     } while (renderAgain);

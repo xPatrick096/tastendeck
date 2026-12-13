@@ -1,8 +1,8 @@
 # TastenDeck
 
-Eine eigene Steuer-App für das **Elgato Stream Deck XL** – schlank, ohne Elgato-Software, mit direkter Anbindung an GoXLR, Spotify, OBS und (optional) einen eigenen Homeserver.
+Eine eigene Steuer-App für das **Elgato Stream Deck** – schlank, ohne Elgato-Software, mit direkter Anbindung an GoXLR, Spotify, OBS und (optional) einen eigenen Homeserver.
 
-> *English:* A standalone controller app for the Elgato Stream Deck XL (v1) on Windows, with GoXLR, Spotify and OBS integration. The UI is German only for now.
+> *English:* A standalone controller app for Elgato Stream Deck devices on Windows, with GoXLR, Spotify and OBS integration. The UI is German only for now.
 
 ![Editor](docs/screenshot.png)
 
@@ -27,7 +27,15 @@ Eine eigene Steuer-App für das **Elgato Stream Deck XL** – schlank, ohne Elga
 ## Voraussetzungen
 
 - Windows 10/11
-- **Stream Deck XL der ersten Generation** (USB-ID `0fd9:006c`). Andere Modelle werden noch nicht unterstützt.
+- Ein Stream Deck – Gerätezugriff über [@elgato-stream-deck/node](https://github.com/Julusian/node-elgato-stream-deck):
+
+  | Modell | Stand |
+  |---|---|
+  | Stream Deck XL (v1) | am Gerät getestet |
+  | XL v2, Original / MK.2 (15 Tasten), Mini, Neo, Pedal, Plus | sollte laufen, aber ungetestet – Rückmeldung gern als Issue |
+  | Studio, Plus XL, Galleon K100 | nur teilweise: Der Editor hat ein Raster von höchstens 8 × 4 Tasten |
+
+  Drehregler, Touchstreifen und Info-Displays (Plus, Neo, Studio) werden noch nicht genutzt.
 - Die Elgato-Stream-Deck-App darf **nicht gleichzeitig** laufen (beide greifen auf das Gerät zu).
 - Optional: [GoXLR Utility](https://github.com/GoXLR-on-Linux/goxlr-utility), OBS Studio 28+ (WebSocket-Server aktivieren), ein Spotify-Konto
 
@@ -62,7 +70,7 @@ Node 24+ wird empfohlen. Profil, Logs und Einstellungen liegen in `%APPDATA%\tas
 
 - Icons: [Font Awesome Free](https://fontawesome.com) – Icons unter [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Schriften unter SIL OFL 1.1, Code unter MIT
 - Inspiration für den Icon-Look: [Stream Awesome](https://streamawesome.app) von sebinside
-- Gerätezugriff: [node-hid](https://github.com/node-hid/node-hid), Rendering: [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas)
+- Gerätezugriff: [@elgato-stream-deck/node](https://github.com/Julusian/node-elgato-stream-deck) und [node-hid](https://github.com/node-hid/node-hid), Rendering: [@napi-rs/canvas](https://github.com/Brooooooklyn/canvas)
 
 Kein offizielles Elgato-Produkt. „Stream Deck“ und „Elgato“ sind Marken der Corsair Memory, Inc.; TastenDeck ist ein unabhängiges Projekt.
 

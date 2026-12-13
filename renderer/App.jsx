@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-const COLS = 8, KEYS = 32;
+// Profil-Raster ist immer 8×4 (Taste = Zeile·8 + Spalte); angezeigt wird der Ausschnitt des angeschlossenen Modells
+const COLS = 8, ROWS = 4;
+const dims = d => (d?.connected && d.cols ? { cols: Math.min(COLS, d.cols), rows: Math.min(ROWS, d.rows) } : { cols: COLS, rows: ROWS });
+const visibleKeys = d => { const { cols, rows } = dims(d); return Array.from({ length: rows * cols }, (_, j) => Math.floor(j / cols) * COLS + j % cols); };
 const SWATCHES = ['#1e293b', '#334155', '#0c4a6e', '#1e3a8a', '#3b0764', '#701a75', '#7f1d1d', '#7c2d12', '#713f12', '#14532d', '#134e4a', '#0f172a'];
 const EMOJIS = ['fa:camera', 'fa:copy', 'fa:paste', 'fa:rotate-left', 'fa:microphone', 'fa:volume-xmark', 'fa:music', 'fa:gamepad', 'fa:comments', 'fa:desktop', 'fa:globe', 'fa:folder', 'fa:rocket', 'fa:terminal', 'fa:sun', 'fa:circle-half-stroke', 'fa:compact-disc', 'fa:print', 'fa:brands/spotify', 'fa:folder-open', 'fa:code-branch', 'fa:server', 'fa:rotate', 'fa:cat', 'fa:vault', 'fa:gauge-high', 'fa:images', 'fa:file-lines', 'fa:moon', 'fa:wand-magic-sparkles', 'fa:play', 'fa:forward-step', 'fa:backward-step', 'fa:volume-high', 'fa:volume-low', 'fa:star', 'fa:heart', 'fa:check', 'fa:bolt', 'fa:fire'];
 // „fa:name“ / „fa:brands/name“ als Font-Awesome-Glyphe, alles andere (Emoji, Text) unverändert
@@ -12,7 +15,9 @@ function Icon({ icon }) {
 const newKey = a => ({ action: a.id, title: a.name, settings: { ...(a.defaults?.settings || {}) }, ...(a.defaults?.confirm ? { confirm: true } : {}) });
 const uid = () => Math.random().toString(36).slice(2, 8);
 const isFlip = p => (p.kind || (p.id === 'start' ? 'page' : 'folder')) === 'page';
-const NAV = { 24: { action: 'page.prev', title: '', settings: {} }, 28: { action: 'page.indicator', title: '', settings: {} }, 31: { action: 'page.next', title: '', settings: {} } };
+// Blätter-Tasten in der untersten Reihe des Geräts (XL: 24 / 28 / 31)
+const nav = d => { const { cols, rows } = dims(d), b = (rows - 1) * COLS;
+  return { [b]: { action: 'page.prev', title: '', settings: {} }, [b + Math.floor(cols / 2)]: { action: 'page.indicator', title: '', settings: {} }, [b + cols - 1]: { action: 'page.next', title: '', settings: {} } }; };
 
 export default function App() {
   const [s, setS] = useState(null);
@@ -61,7 +66,7 @@ export default function App() {
   // Taste auf andere Seite verschieben: erster freier Platz (Taste 0 bleibt für „Zurück“ frei)
   const moveToPage = (from, targetId) => {
     const target = s.profile.pages.find(p => p.id === targetId);
-    const free = Array.from({ length: KEYS }, (_, i) => i).find(i => i > 0 && !target.keys[i]);
+    const free = visibleKeys(s.device).find(i => i > 0 && !target.keys[i]);
     if (free === undefined) return toast(`Seite „${target.name}“ ist voll`, 'error');
     update(p => { const src = p.pages.find(x => x.id === s.page), dst = p.pages.find(x => x.id === targetId); dst.keys[free] = src.keys[from]; delete src.keys[from]; });
     setSel(null); toast(`Nach „${target.name}“ verschoben (Taste ${free + 1})`);
@@ -116,7 +121,7 @@ const Pill = ({ ok, label }) => <span className={`pill ${ok ? 'ok' : 'bad'}`}><i
 function Pages({ s, update, onShow, onDropKey }) {
   const [edit, setEdit] = useState(null), [over, setOver] = useState(null);
   const add = kind => update(p => {
-    const keys = kind === 'page' ? structuredClone(NAV) : { 0: { action: 'back', title: 'Zurück', settings: {} } };
+    const keys = kind === 'page' ? nav(s.device) : { 0: { action: 'back', title: 'Zurück', settings: {} } };
     p.pages.push({ id: uid(), kind, name: kind === 'page' ? `Seite ${p.pages.filter(isFlip).length + 1}` : 'Neuer Ordner', keys });
   });
   const item = (pg, label) => (
@@ -171,8 +176,8 @@ function Deck({ s, page, sel, setSel, placeAction, moveKey }) {
   const [over, setOver] = useState(null);
   return (
     <div className="device">
-      <div className="grid" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
-        {Array.from({ length: KEYS }, (_, i) => {
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${dims(s.device).cols}, 1fr)` }}>
+        {visibleKeys(s.device).map(i => {
           const has = !!page.keys[i];
           return (
             <button key={i} className={`key ${sel === i ? 'sel' : ''} ${over === i ? 'over' : ''} ${has ? '' : 'empty'}`}
@@ -189,7 +194,7 @@ function Deck({ s, page, sel, setSel, placeAction, moveKey }) {
           );
         })}
       </div>
-      <div className="device-label">STREAM DECK XL</div>
+      <div className="device-label">{(s.device.connected ? s.device.model : 'Stream Deck').toUpperCase()}</div>
     </div>
   );
 }

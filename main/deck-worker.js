@@ -1,67 +1,59 @@
-// Gerätetreiber Stream Deck XL v1 (VID 0x0FD9, PID 0x006C), läuft als Worker-Thread.
-// Blockierendes readTimeout(), weil node-hid unter Windows keine 'data'-Events liefert (am Gerät geprüft).
-const { parentPort, receiveMessageOnPort } = require('node:worker_threads');
-const HID = require('node-hid');
+// Gerätetreiber für alle Stream-Deck-Modelle über @elgato-stream-deck/node (nutzt node-hid HIDAsync), läuft als Worker-Thread.
+// Das Profil hat ein festes 8×4-Raster (Taste = Zeile·8 + Spalte); kleinere Geräte zeigen den Ausschnitt oben links.
+const { parentPort } = require('node:worker_threads');
+const { listStreamDecks, openStreamDeck } = require('@elgato-stream-deck/node');
+const { createCanvas, loadImage } = require('@napi-rs/canvas');
 
-const VID = 0x0fd9, PID = 0x006c, KEYS = 32, REPORT = 1024, HEADER = 8;
-const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+const COLS = 8, ROWS = 4;
+let deck = null, opening = false, brightness = 70;
+let buttons = new Map(); // Profil-Taste → Button-Control des Geräts
+const images = new Map(); // Profil-Taste → PNG, wird nach Reconnect erneut gesendet
 
-let dev = null;
-let brightness = 70;
-const images = new Map(); // zuletzt gewünschtes Bild je Taste, wird nach Reconnect erneut gesendet
+const profileKey = c => c.row * COLS + c.column;
 
-function writeImage(key, jpg) {
-  let page = 0, off = 0;
-  while (off < jpg.length) {
-    const chunk = jpg.subarray(off, off + REPORT - HEADER);
-    off += chunk.length;
-    const pkt = Buffer.alloc(REPORT);
-    pkt[0] = 0x02; pkt[1] = 0x07; pkt[2] = key; pkt[3] = off >= jpg.length ? 1 : 0;
-    pkt.writeUInt16LE(chunk.length, 4); pkt.writeUInt16LE(page++, 6);
-    chunk.copy(pkt, HEADER);
-    dev.write([...pkt]);
-  }
+async function sendImage(key) {
+  const c = buttons.get(key), png = images.get(key);
+  if (!deck || !c || !png || c.feedbackType !== 'lcd') return;
+  const { width, height } = c.pixelSize, cv = createCanvas(width, height), ctx = cv.getContext('2d');
+  ctx.drawImage(await loadImage(png), 0, 0, width, height);
+  await deck.fillKeyBuffer(c.index, ctx.getImageData(0, 0, width, height).data, { format: 'rgba' });
 }
 
-function writeBrightness(p) {
-  const b = Buffer.alloc(32); b[0] = 0x03; b[1] = 0x08; b[2] = Math.max(0, Math.min(100, p));
-  dev.sendFeatureReport([...b]);
+function lost(e) {
+  if (!deck) return;
+  const d = deck; deck = null; buttons = new Map();
+  d.close().catch(() => {});
+  parentPort.postMessage({ type: 'disconnected', error: String(e?.message || e) });
 }
 
-function handle(msg) {
-  if (msg.type === 'image') { images.set(msg.key, Buffer.from(msg.jpg)); if (dev) writeImage(msg.key, images.get(msg.key)); }
-  else if (msg.type === 'brightness') { brightness = msg.value; if (dev) writeBrightness(brightness); }
-  else if (msg.type === 'stop') { try { dev?.close(); } catch {} process.exit(0); }
-}
-
-function open() {
-  const info = HID.devices().find(d => d.vendorId === VID && d.productId === PID);
-  if (!info) return false;
-  dev = new HID.HID(info.path);
-  const fw = Buffer.from(dev.getFeatureReport(0x05, 32)).subarray(6).toString('ascii').replace(/\0.*$/s, '');
-  const serial = Buffer.from(dev.getFeatureReport(0x06, 32)).subarray(2).toString('ascii').replace(/\0.*$/s, '');
-  writeBrightness(brightness);
-  for (const [k, jpg] of images) writeImage(k, jpg);
-  parentPort.postMessage({ type: 'connected', firmware: fw, serial, model: 'Stream Deck XL' });
-  return true;
-}
-
-let last = new Array(KEYS).fill(0);
-for (;;) {
-  let m;
-  while ((m = receiveMessageOnPort(parentPort))) handle(m.message);
+async function open() {
+  if (deck || opening) return;
+  opening = true;
   try {
-    if (!dev && !open()) { sleep(1500); continue; }
-    const d = dev.readTimeout(15);
-    if (d && d.length >= 4 + KEYS && d[0] === 0x01) {
-      const s = d.slice(4, 4 + KEYS);
-      for (let i = 0; i < KEYS; i++) if (s[i] !== last[i]) parentPort.postMessage({ type: s[i] ? 'down' : 'up', key: i });
-      last = s;
-    }
-  } catch (e) {
-    try { dev?.close(); } catch {}
-    if (dev) parentPort.postMessage({ type: 'disconnected', error: e.message });
-    dev = null; last = new Array(KEYS).fill(0);
-    sleep(1500);
-  }
+    const [info] = await listStreamDecks();
+    if (!info) return;
+    const d = await openStreamDeck(info.path);
+    const own = d.CONTROLS.filter(c => c.type === 'button' && c.row < ROWS && c.column < COLS);
+    buttons = new Map(own.map(c => [profileKey(c), c]));
+    d.on('down', c => { if (c.type === 'button') parentPort.postMessage({ type: 'down', key: profileKey(c) }); });
+    d.on('up', c => { if (c.type === 'button') parentPort.postMessage({ type: 'up', key: profileKey(c) }); });
+    d.on('error', lost);
+    deck = d;
+    await d.clearPanel().catch(() => {});
+    await d.setBrightness(brightness).catch(() => {});
+    for (const k of images.keys()) await sendImage(k);
+    const [firmware, serial] = await Promise.all([d.getFirmwareVersion().catch(() => '?'), d.getSerialNumber().catch(() => '')]);
+    parentPort.postMessage({ type: 'connected', model: d.PRODUCT_NAME, firmware, serial,
+      cols: Math.max(1, ...own.map(c => c.column + 1)), rows: Math.max(1, ...own.map(c => c.row + 1)) });
+  } catch (e) { lost(e); } finally { opening = false; }
 }
+
+parentPort.on('message', async msg => {
+  try {
+    if (msg.type === 'image') { images.set(msg.key, Buffer.from(msg.png)); await sendImage(msg.key); }
+    else if (msg.type === 'brightness') { brightness = msg.value; await deck?.setBrightness(brightness); }
+    else if (msg.type === 'stop') { await deck?.close().catch(() => {}); process.exit(0); }
+  } catch (e) { lost(e); }
+});
+
+open(); setInterval(open, 1500); // auch Hotplug: solange kein Gerät offen ist, wird gesucht

@@ -1,4 +1,4 @@
-// Zeichnet Tastenbilder (96×96). Liefert PNG für die Vorschau und gedrehtes JPEG fürs Gerät.
+// Zeichnet Tastenbilder (96×96). Liefert PNG für Vorschau und Gerät.
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -99,12 +99,10 @@ async function drawKey(view) {
   return finish(c);
 }
 
+// Vorschau als Data-URL, fürs Gerät als PNG-Buffer (Größe/Drehung je Modell macht der Treiber)
 function finish(c) {
-  const png = c.toDataURL('image/png');
-  // XL v1 erwartet das Bild um 180° gedreht
-  const r = createCanvas(SIZE, SIZE), rc = r.getContext('2d');
-  rc.translate(SIZE, SIZE); rc.rotate(Math.PI); rc.drawImage(c, 0, 0);
-  return { png, jpg: r.encodeSync('jpeg', 92) };
+  const buf = c.toBuffer('image/png');
+  return { png: `data:image/png;base64,${buf.toString('base64')}`, buf };
 }
 
 function shade(hex, amt) {
