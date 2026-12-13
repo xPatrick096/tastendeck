@@ -6,7 +6,7 @@ const { Worker } = require('node:worker_threads');
 const store = require('./store');
 const { drawKey } = require('./render');
 const actions = require('./actions');
-const { GoXLR } = require('./goxlr');
+const { GoXLR, INSTALLED: GOXLR_INSTALLED } = require('./goxlr');
 const { Homeserver } = require('./homeserver');
 const { Spotify } = require('./spotify');
 const { OBS } = require('./obs');
@@ -196,8 +196,8 @@ function createTray() {
 // ---------- IPC (Editor) ----------
 function snapshot() {
   return {
-    profile, page, device, previews, catalog: actions.describe(),
-    goxlr: { online: goxlr.online, profiles: goxlr.profiles() },
+    profile, page, device, previews, catalog: actions.describe(GOXLR_INSTALLED || goxlr.online ? [] : ['GoXLR']),
+    goxlr: { enabled: GOXLR_INSTALLED || goxlr.online, online: goxlr.online, profiles: goxlr.profiles() },
     homeserver: { enabled: homeserver.enabled, online: !!homeserver.states, containers: homeserver.containers() },
     spotify: ctx.spotify?.status() || {},
     obs: obs.status(),

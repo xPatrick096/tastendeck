@@ -1,5 +1,10 @@
 // GoXLR über die lokale HTTP-API von GoXLR Utility (http://localhost:14564).
 const { EventEmitter } = require('node:events');
+const fs = require('node:fs');
+const path = require('node:path');
+
+// Ohne installierte GoXLR Utility blendet die App alles GoXLR-Spezifische aus (Startprofil, Aktionsliste, Statusanzeige)
+const INSTALLED = fs.existsSync(path.join(process.env.ProgramFiles || 'C:\\Program Files', 'GoXLR Utility'));
 
 const BASE = 'http://localhost:14564/api';
 
@@ -55,4 +60,4 @@ function slim(s) {
   return m ? [m.fader_status, m.levels?.volumes, m.cough_button, m.profile_name, m.mic_profile_name, m.effects?.is_enabled, m.effects?.active_preset, m.effects?.preset_names, m.effects?.current, m.router] : null;
 }
 
-module.exports = { GoXLR };
+module.exports = { GoXLR, INSTALLED };

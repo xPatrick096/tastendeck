@@ -1,6 +1,7 @@
 // Startbelegung für neue Nutzer (wird nur ohne gespeichertes Profil benutzt).
 const path = require('node:path');
 const { app } = require('electron');
+const { INSTALLED: GOXLR } = require('./goxlr');
 
 function defaultProfile() {
   const k = (action, title, extra = {}) => ({ action, title, settings: {}, ...extra });
@@ -15,22 +16,23 @@ function defaultProfile() {
     pages: [
       { id: 'start', name: 'Start', keys: {
         0: hot('Screenshot', 'Win+Shift+S', 'fa:camera'), 1: hot('Kopieren', 'Ctrl+C', 'fa:copy'), 2: hot('Einfügen', 'Ctrl+V', 'fa:paste'), 3: hot('Rückgängig', 'Ctrl+Z', 'fa:rotate-left'),
-        4: mute('A'), 5: mute('C'), 6: k('goxlr.cough', 'Räuspern'), 7: k('clock', ''),
+        ...(GOXLR ? { 4: mute('A'), 5: mute('C'), 6: k('goxlr.cough', 'Räuspern'), 15: k('page', 'GoXLR', { icon: 'fa:sliders', settings: { page: 'goxlr' } }) }
+          : { 4: hot('Sperren', 'Win+L', 'fa:lock'), 5: hot('Zwischenablage', 'Win+V', 'fa:clipboard'), 6: hot('Einstellungen', 'Win+I', 'fa:gear') }),
+        7: k('clock', ''),
         8: k('media', '', { settings: { cmd: 'prev' } }), 9: k('media', '', { settings: { cmd: 'playpause' } }), 10: k('media', '', { settings: { cmd: 'next' } }),
         11: k('media', 'Leiser', { settings: { cmd: 'voldown' } }), 12: k('media', 'Lauter', { settings: { cmd: 'volup' } }), 13: k('media', 'Ton aus', { settings: { cmd: 'mute' } }),
-        15: k('page', 'GoXLR', { icon: 'fa:sliders', settings: { page: 'goxlr' } }),
         16: hot('Explorer', 'Win+E', 'fa:folder-open'), 17: hot('Desktop', 'Win+D', 'fa:desktop'), 18: hot('Task-Manager', 'Ctrl+Shift+Esc', 'fa:chart-line'),
         19: url('Suche', 'https://duckduckgo.com', 'fa:magnifying-glass'),
         23: k('page', 'Spotify', { icon: 'fa:brands/spotify', color: '#14532d', settings: { page: 'spotify' } }),
         30: k('brightness', 'Dunkler', { icon: 'fa:circle-half-stroke', settings: { delta: -10 } }), 31: k('brightness', 'Heller', { icon: 'fa:sun', settings: { delta: 10 } }),
       } },
-      { id: 'goxlr', name: 'GoXLR', keys: {
+      ...(GOXLR ? [{ id: 'goxlr', name: 'GoXLR', keys: {
         0: k('back', 'Zurück'),
         1: k('goxlr.profile', 'Standard', { settings: { profile: 'Default' } }), 2: k('goxlr.profile', 'Schlafen', { icon: 'fa:moon', settings: { profile: 'Sleep' } }), 3: k('goxlr.fx', 'Effekte'),
         8: vol('Game', -10, 'Spiel −', 'fa:gamepad'), 9: vol('Game', 10, 'Spiel +', 'fa:gamepad'), 10: vol('Chat', -10, 'Chat −', 'fa:comments'), 11: vol('Chat', 10, 'Chat +', 'fa:comments'),
         12: vol('System', -10, 'System −', 'fa:desktop'), 13: vol('System', 10, 'System +', 'fa:desktop'),
         16: mute('A'), 17: mute('B'), 18: mute('C'), 19: mute('D'),
-      } },
+      } }] : []),
       spotifyPage(),
     ],
   };

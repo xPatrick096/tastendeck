@@ -107,7 +107,7 @@ function TopBar({ s, onSettings }) {
       <div className="brand"><span className="logo">▦</span> Tasten<b>Deck</b></div>
       <div className="pills">
         <Pill ok={d.connected} label={d.connected ? `${d.model} · FW ${d.firmware}` : 'Stream Deck nicht verbunden'} />
-        <Pill ok={s.goxlr.online} label={s.goxlr.online ? 'GoXLR verbunden' : 'GoXLR offline'} />
+        {s.goxlr.enabled && <Pill ok={s.goxlr.online} label={s.goxlr.online ? 'GoXLR verbunden' : 'GoXLR offline'} />}
         {s.homeserver.enabled && <Pill ok={s.homeserver.online} label={s.homeserver.online ? 'Homeserver' : 'Homeserver offline'} />}
         <Pill ok={s.obs.online} label={s.obs.online ? 'OBS verbunden' : 'OBS aus'} />
         <button className={`pill click ${s.spotify.loggedIn ? 'ok' : s.spotify.local ? 'warn' : 'bad'}`} onClick={onSettings} title="Spotify-Einstellungen"><i />{s.spotify.loggedIn ? `Spotify · ${s.spotify.user}` : 'Spotify anmelden …'}</button>

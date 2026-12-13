@@ -235,6 +235,6 @@ async function openTarget(target, args) {
 const byId = Object.fromEntries(catalog.map(a => [a.id, a]));
 
 /** Metadaten ohne Funktionen für den Editor */
-function describe() { return catalog.filter(a => HOMESERVER || a.group !== 'Homeserver').map(({ run, view, release, ...meta }) => meta); }
+function describe(hide = []) { return catalog.filter(a => (HOMESERVER || a.group !== 'Homeserver') && !hide.includes(a.group)).map(({ run, view, release, ...meta }) => meta); }
 
 module.exports = { catalog, byId, describe };
